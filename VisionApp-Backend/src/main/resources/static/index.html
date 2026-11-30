@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionApp - Home</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        header h1 {
+            font-size: 2.5rem;
+            color: #38bdf8;
+            margin-bottom: 10px;
+        }
+        header p {
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+        .container {
+            width: 100%;
+            max-width: 900px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+        .card h2 {
+            font-size: 1.3rem;
+            color: #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        label {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+        input {
+            background: #0f172a;
+            border: 1px solid #475569;
+            color: #f8fafc;
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus {
+            border-color: #38bdf8;
+        }
+        button {
+            background: #0284c7;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #0369a1;
+        }
+        .result {
+            background: #0b1329;
+            border: 1px solid #1e293b;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            min-height: 48px;
+            word-break: break-all;
+            white-space: pre-wrap;
+        }
+        .badge {
+            display: inline-block;
+            background: #0369a1;
+            color: #bae6fd;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>VisionApp</h1>
+        <p>Painel de Controle e Testes do Backend</p>
+    </header>
+
+    <div class="container">
+        
+        <!-- Card 1: Status da API -->
+        <div class="card">
+            <h2><span>📡</span> Status da API <span class="badge">GET</span></h2>
+            <p style="color: #94a3b8; font-size: 0.9rem;">Verifica se o servidor Spring Boot está online respondendo JSON.</p>
+            <button onclick="verificarStatus()">Verificar Status</button>
+            <div id="resStatus" class="result">Clique acima para testar...</div>
+        </div>
+
+        <!-- Card 2: Login (PostgreSQL) -->
+        <div class="card">
+            <h2><span>🔐</span> Autenticação <span class="badge">POST</span></h2>
+            <div class="input-group">
+                <label>Nome de Usuário</label>
+                <input type="text" id="loginNome" placeholder="Ex: admin">
+            </div>
+            <div class="input-group">
+                <label>Senha</label>
+                <input type="password" id="loginSenha" placeholder="Ex: 123456">
+            </div>
+            <button onclick="fazerLogin()">Fazer Login</button>
+            <div id="resLogin" class="result">Aguardando login...</div>
+        </div>
+
+        <!-- Card 3: Chat (RabbitMQ) -->
+        <div class="card">
+            <h2><span>🐰</span> Enviar Mensagem <span class="badge">RabbitMQ</span></h2>
+            <div class="input-group">
+                <label>Mensagem</label>
+                <input type="text" id="chatMsg" placeholder="Digite uma mensagem...">
+            </div>
+            <button onclick="enviarMensagem()">Enviar para o RabbitMQ</button>
+            <div id="resChat" class="result">Aguardando envio...</div>
+        </div>
+
+    </div>
+
+    <script>
+        async function verificarStatus() {
+            const resEl = document.getElementById('resStatus');
+            resEl.innerText = "Consultando...";
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+                resEl.innerText = JSON.stringify(data, null, 2);
+            } catch (err) {
+                resEl.innerText = "Erro ao conectar: " + err.message;
+            }
+        }
+
+        async function fazerLogin() {
+            const resEl = document.getElementById('resLogin');
+            const nome = document.getElementById('loginNome').value;
+            const senha = document.getElementById('loginSenha').value;
+
+            if (!nome || !senha) {
+                resEl.innerText = "Preencha usuário e senha!";
+                return;
+            }
+
+            resEl.innerText = "Validando...";
+            try {
+                const res = await fetch(`/auth/login?nome=${encodeURIComponent(nome)}&senha=${encodeURIComponent(senha)}`, {
+                    method: 'POST'
+                });
+                const text = await res.text();
+                resEl.innerText = text;
+            } catch (err) {
+                resEl.innerText = "Erro ao tentar login: " + err.message;
+            }
+        }
+
+        async function enviarMensagem() {
+            const resEl = document.getElementById('resChat');
+            const msg = document.getElementById('chatMsg').value;
+
+            if (!msg) {
+                resEl.innerText = "Digite uma mensagem primeiro!";
+                return;
+            }
+
+            resEl.innerText = "Enviando ao RabbitMQ...";
+            try {
+                const res = await fetch(`/chat/enviarMensagem?mensagem=${encodeURIComponent(msg)}`, {
+                    method: 'POST'
+                });
+                const text = await res.text();
+                resEl.innerText = text;
+            } catch (err) {
+                resEl.innerText = "Erro ao enviar: " + err.message;
+            }
+        }
+    </script>
+</body>
+</html>
